@@ -1,0 +1,4 @@
+pygame>=2.5
+# Optional - only needed for the Arabic interface toggle:
+arabic-reshaper
+python-bidi
