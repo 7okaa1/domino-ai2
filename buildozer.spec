@@ -21,7 +21,8 @@ version = 1.0.0
 # Buildozer will download its own copy of CPython 3.11 and build it for
 # Android. Pygame-CE (pygame-ce) ships prebuilt wheels for Android, so it does
 # not need to be compiled from source.
-requirements = python3==3.11.6,pygame-ce==2.5.8,setuptools
+# NOTE: cython added because p4a needs it at build time.
+requirements = python3==3.11.6,pygame-ce==2.5.8,setuptools,cython==0.29.36
 # pygame-ce is a drop-in replacement for pygame — `import pygame` still works.
 
 # -----------------------------------------------------------------------------
@@ -39,7 +40,9 @@ android.minapi = 21
 android.ndk = 25b
 android.build_tools = 30.0.3
 android.accept_sdk_license = True
-android.archs = arm64-v8a, armeabi-v7a
+# arm64-v8a only for faster first builds. Add armeabi-v7a back when you are
+# ready to support older 32-bit devices.
+android.archs = arm64-v8a
 
 # Permissions — none beyond the default. The game does not use the network,
 # camera, microphone, storage, or location. Keep it minimal so the APK can be
@@ -71,5 +74,16 @@ android.logcat = *:S python:V
 # Don't copy the whole repo into the APK — only what we list above.
 # include_recursion = 1   (default)
 
-# p4a (Python-for-Android) branch — keep default unless you know what you're doing.
+# p4a (python-for-Android) branch — keep default unless you know what you're doing.
 # p4a.branch = master
+
+# -----------------------------------------------------------------------------
+# CI / GitHub Actions tweaks
+# -----------------------------------------------------------------------------
+# Speeds up rebuilds a lot. Buildozer keeps the previous build under .buildozer
+# and only recompiles what changed. On CI we start fresh every run, but keeping
+# this on does not hurt.
+buildozer_cmd = android debug
+
+# Make sure the build does not hang waiting for user input on license prompts.
+android.release_artifact =
