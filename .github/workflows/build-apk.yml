@@ -35,14 +35,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config \
                zip unzip openjdk-17-jdk build-essential ccache git \
-               libncurses5 libncurses5-dev libffi-dev libssl-dev
+               libncurses6 libncurses-dev libffi-dev libssl-dev
           pip install --upgrade pip buildozer Cython==0.29.36
 
       # 4. Restore Buildozer's download cache. The first build downloads the
       #    Android SDK, NDK and Python-for-Android (~1 GB). Caching them cuts
       #    the build time from ~30 min to ~10 min on later runs.
       - name: Restore cache
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: |
             ~/.buildozer
