@@ -36,7 +36,9 @@ fullscreen = 1
 # Target Android API. 31 = Android 12 (works on ~99% of devices today).
 android.api = 31
 android.minapi = 21
+android.ndk = 25b
 android.build_tools = 34.0.0
+android.accept_sdk_license = True
 android.archs = arm64-v8a, armeabi-v7a
 
 # Permissions — none beyond the default. The game does not use the network,
