@@ -1,66 +1,70 @@
-# Build a debug Android APK for the Domino Egyptian Edition game.
-# This workflow runs in GitHub Actions (free for public repos) so the build
-# needs nothing on your local machine — just push the project to GitHub and
-# trigger the workflow from the Actions tab.
-
 name: Build Android APK
 
 on:
-  # Push to the main branch (e.g. when you edit a file or update the version)
-  # will automatically rebuild the APK.
   push:
     branches: [ main, master ]
-  # You can also trigger it manually from the Actions tab.
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build APK
     runs-on: ubuntu-latest
+
     steps:
-      # 1. Check out the repository (your project files) into the runner.
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Set up Python 3.11 (matches the version pinned in buildozer.spec).
-      - name: Set up Python
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      # 3. Install Buildozer and its dependencies. Cython is required to
-      #    build several Python-for-Android recipes.
-      - name: Install build tools
+      - name: Install system dependencies for Buildozer
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool pkg-config \
-               zip unzip openjdk-17-jdk build-essential ccache git \
-               libncurses6 libncurses-dev libffi-dev libssl-dev
-          pip install --upgrade pip buildozer Cython==0.29.36
+          sudo apt-get install -y \
+            autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev \
+            libtinfo5 cmake libffi-dev libssl-dev \
+            build-essential ccache git unzip \
+            openjdk-17-jdk
 
-      # 4. Restore Buildozer's download cache. The first build downloads the
-      #    Android SDK, NDK and Python-for-Android (~1 GB). Caching them cuts
-      #    the build time from ~30 min to ~10 min on later runs.
-      - name: Restore cache
-        uses: actions/cache@v4
+      - name: Install Python build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer cython==0.29.36 virtualenv
+
+      - name: Setup Android SDK (with build-tools 30.0.3 + aidl)
+        uses: android-actions/setup-android@v3
         with:
-          path: |
-            ~/.buildozer
-            ./.buildozer
-          key: buildozer-cache-${{ github.sha }}
-          restore-keys: buildozer-cache-
+          accept-android-sdk-licenses: true
+          packages: |
+            tools
+            platform-tools
+            platforms;android-31
+            build-tools;30.0.3
 
-      # 5. The actual build. `buildozer android debug` produces
-      #    bin/<package>-<version>-debug.apk.
-      - name: Build APK
+      - name: Verify aidl is installed
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls -l "$ANDROID_HOME/build-tools/30.0.3/aidl"
+          "$ANDROID_HOME/build-tools/30.0.3/aidl --version" || true
+
+      - name: Build debug APK
         run: buildozer android debug
 
-      # 6. Upload the APK as a build artifact. After the run finishes, go to
-      #    the run's "Artifacts" section on GitHub and download the APK.
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: domino-debug-apk
+          name: domino-egyptian-debug-apk
           path: bin/*.apk
           if-no-files-found: error
           retention-days: 30
